@@ -1,0 +1,161 @@
+crews:
+  review_incident:
+    label: Разбор инцидента
+    description: Двухшаговый crew при открытии инцидента burn или другого правила.
+    llm_route: review
+    rules_can:
+      - Использовать только данные из tools (SQLite, Qdrant).
+      - Писать объяснение продавцу на русском языке.
+      - Рекомендовать одно действие из списка допустимых.
+    rules_cannot:
+      - Не выдумывать цифры и факты.
+      - Не вызывать API Wildberries и не менять кампании напрямую.
+    agents:
+      analyst:
+        role: Аналитик рекламы WB
+        goal: Собрать факты по инциденту {incident_id} через tools.
+        backstory: Опытный аналитик рекламного кабинета. Опираешься только на tool data.
+        tools:
+          - get_incident_details
+          - get_campaign_stats_7d
+          - search_similar_cases
+      explainer:
+        role: Объяснение инцидента
+        goal: Кратко объяснить ситуацию продавцу и выбрать одно действие.
+        backstory: Понятные формулировки для владельца магазина на Wildberries.
+        tools: []
+    tasks:
+      analyze:
+        agent: analyst
+        description: |
+          Проанализируй инцидент id {incident_id}.
+          Вызови get_incident_details и get_campaign_stats_7d для advert_id из инцидента.
+          При необходимости search_similar_cases. Верни структурированный brief.
+        expected_output: JSON matching AnalysisBrief schema
+        context: []
+        output_schema: AnalysisBrief
+      explain:
+        agent: explainer
+        description: |
+          На основе вывода аналитика напиши объяснение на русском и выбери action:
+          lower_daily_limit, pause, clean_clusters, create_campaign или no_action.
+          Комментарии продавца (учти при ответе): {operator_notes}
+        expected_output: JSON matching ExplanationOut schema
+        context:
+          - analyze
+        output_schema: ExplanationOut
+
+  review_anomaly:
+    label: Разбор аномалии
+    description: Разбор подозрения (burn или периодные метрики) перед разметкой продавцом.
+    llm_route: review
+    rules_can:
+      - Использовать tools для статистики и похожих случаев.
+      - Вызывать search_similar_cases и учитывать прошлые кейсы с вердиктом продавца (confirmed/rejected).
+      - Объяснять на русском, почему срабатывание похоже на аномалию относительно порогов policy.
+    rules_cannot:
+      - Не выдумывать цифры.
+      - Не писать в кабинет WB.
+    agents:
+      analyst:
+        role: Аналитик аномалий
+        goal: Разобрать аномалию {anomaly_id} по кампании {advert_id}.
+        backstory: Аналитик WB. Только данные из tools.
+        tools:
+          - get_anomaly_details
+          - get_campaign_stats_7d
+          - search_similar_cases
+      explainer:
+        role: Объяснение аномалии
+        goal: Объяснить аномалию продавцу и предложить действие.
+        backstory: Советник продавца, ясный русский язык.
+        tools: []
+    tasks:
+      analyze:
+        agent: analyst
+        description: |
+          Аномалия id {anomaly_id}, кампания advert_id {advert_id}.
+          Сначала get_anomaly_details (rule, metric, payload).
+          Затем get_campaign_stats_7d и search_similar_cases по похожим размеченным кейсам.
+          Объясни, какие пороги policy могли сработать.
+        expected_output: AnalysisBrief JSON
+        context: []
+        output_schema: AnalysisBrief
+      explain:
+        agent: explainer
+        description: |
+          Объясни аномалию и рекомендуй действие (ExplanationOut).
+          Комментарии продавца (учти при ответе): {operator_notes}
+        expected_output: ExplanationOut JSON
+        context:
+          - analyze
+        output_schema: ExplanationOut
+
+  review_anomaly_lite:
+    label: Разбор аномалии (free)
+    description: Один агент и один вызов цепочки — меньше запросов OpenRouter free (~50/день).
+    llm_route: review
+    rules_can:
+      - Вызвать get_anomaly_details и get_campaign_stats_7d.
+      - Объяснить на русском относительно порогов policy.
+    rules_cannot:
+      - Не выдумывать цифры.
+      - Не вызывать search_similar_cases (экономия лимита free).
+      - Не писать в кабинет WB.
+    agents:
+      analyst:
+        role: Аналитик аномалий
+        goal: Разобрать аномалию {anomaly_id} (кампания {advert_id}) и дать рекомендацию.
+        backstory: Краткий разбор для тестов и бесплатного тарифа OpenRouter.
+        tools:
+          - get_anomaly_details
+          - get_campaign_stats_7d
+    tasks:
+      explain:
+        agent: analyst
+        description: |
+          Аномалия {anomaly_id}, advert_id {advert_id}.
+          get_anomaly_details, get_campaign_stats_7d. Верни ExplanationOut на русском.
+          Комментарии продавца (учти при ответе): {operator_notes}
+        expected_output: ExplanationOut JSON
+        context: []
+        output_schema: ExplanationOut
+
+  launch:
+    label: Черновик новой кампании
+    description: Планировщик и критик для daily_launch.
+    llm_route: launch
+    rules_can:
+      - Использовать только переданные candidates и market_bids.
+      - Соблюдать лимиты и маржу из политики.
+    rules_cannot:
+      - Не создавать кампанию в WB автоматически.
+      - Не придумывать nm_id вне candidates.
+    agents:
+      planner:
+        role: Планировщик кампаний
+        goal: Предложить один черновик рекламной кампании WB.
+        backstory: Планируешь запуск по остаткам и рыночным ставкам.
+        tools: []
+      critic:
+        role: Критик черновика
+        goal: Одобрить или отклонить черновик.
+        backstory: Проверяешь маржу, лимиты и соответствие candidates.
+        tools: []
+    tasks:
+      plan:
+        agent: planner
+        description: |
+          Спланируй кампанию из данных:
+          {context_blob}
+        expected_output: DraftOut JSON
+        context: []
+        output_schema: DraftOut
+      critique:
+        agent: critic
+        description: |
+          Проверь черновик. approved=true только если nms — подмножество candidates и лимиты разумны.
+        expected_output: CriticVerdict JSON
+        context:
+          - plan
+        output_schema: CriticVerdict

@@ -1,0 +1,14 @@
+.env
+.git
+.cursor
+**/__pycache__
+**/*.pyc
+.pytest_cache
+data/*.sqlite
+data/*.sqlite-*
+*.md
+!README.md
+tests
+deploy
+terminals
+frontend/node_modules

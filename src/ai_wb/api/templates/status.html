@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Статус агента</h1>
+
+<div class="card">
+  <h2>Сводка</h2>
+  <p><strong>OK:</strong> {{ status.ok }}</p>
+  <p><strong>Qdrant:</strong> {{ status.integrations.qdrant_ok }}</p>
+  <p><strong>Последний crew:</strong> {{ status.crew.last_crew_run_at or '—' }}</p>
+</div>
+
+<div class="card">
+  <h2>Свежесть опросов</h2>
+  <table>
+    <tr><th>Источник</th><th>Последний раз</th><th>Возраст (с)</th><th>Устарело</th></tr>
+    {% for name, f in status.freshness.items() %}
+    <tr>
+      <td>{{ name }}</td>
+      <td>{{ f.last_at or '—' }}</td>
+      <td>{{ f.age_sec if f.age_sec is not none else '—' }}</td>
+      <td>{{ f.stale }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h2>Счётчики</h2>
+  <ul>
+    <li>Кампаний в БД: {{ status.counts.campaigns }}</li>
+    <li>Снимков бюджета: {{ status.counts.budget_snapshots }}</li>
+    <li>Открытых инцидентов: {{ status.counts.incidents_open }}</li>
+    <li>Открытых аномалий: {{ status.counts.anomalies_open }}</li>
+    <li>Очередь индекса памяти: {{ status.counts.memory_queue_pending }}</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Фоновые задачи</h2>
+  <table>
+    <tr>
+      <th>Job</th><th>State</th><th>Phase</th><th>Chunk</th><th>Started</th><th>Finished</th><th>Error</th>
+    </tr>
+    {% for name, j in status.jobs.items() %}
+    <tr>
+      <td>{{ name }}</td>
+      <td>{{ j.state }}</td>
+      <td>{{ j.phase or '—' }}</td>
+      <td>
+        {% if j.chunks_total %}{{ j.chunk or 0 }}/{{ j.chunks_total }}{% else %}—{% endif %}
+      </td>
+      <td>{{ j.started_at or '—' }}</td>
+      <td>{{ j.finished_at or '—' }}</td>
+      <td>{{ j.last_error or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<p><a href="/health">JSON /health</a> · <a href="/api/status">JSON /api/status</a></p>
+{% endblock %}
+

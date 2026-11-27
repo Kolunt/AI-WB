@@ -1,0 +1,16 @@
+.env
+certs/*.pem
+certs/*.cer
+data/ca-bundle.pem
+Russian_Trusted_*.cer
+**/node_modules/
+*.sqlite
+*.sqlite-journal
+backups/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+*.egg-info/

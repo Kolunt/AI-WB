@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>AI-WB</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 960px; }
+    nav a { margin-right: 1rem; }
+    .card { border: 1px solid #ccc; padding: 1rem; margin-bottom: 1rem; border-radius: 6px; }
+    button { margin-right: 0.5rem; }
+    #status-bar {
+      margin: 0.75rem 0 1.25rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      border: 1px solid #ccc;
+    }
+    #status-bar.ok { background: #eef9ee; border-color: #8bc98b; }
+    #status-bar.stale { background: #fff8e6; border-color: #e6c200; }
+    #status-bar.running { background: #e8f4ff; border-color: #6ba3d6; }
+    #status-bar.error { background: #fdeaea; border-color: #d66; }
+    #status-bar progress { width: 100%; max-width: 280px; margin-top: 0.35rem; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/">Инциденты</a>
+    <a href="/anomalies">Аномалии</a>
+    <a href="/drafts">Черновики</a>
+    <a href="/status">Статус</a>
+  </nav>
+  <div id="status-bar" class="stale" aria-live="polite">Загрузка статуса…</div>
+  {% block content %}{% endblock %}
+  <script>
+    function formatAge(sec) {
+      if (sec == null) return 'нет данных';
+      if (sec < 60) return sec + ' с назад';
+      if (sec < 3600) return Math.floor(sec / 60) + ' мин назад';
+      return Math.floor(sec / 3600) + ' ч назад';
+    }
+    function phaseLabel(phase) {
+      if (phase === 'list') return 'список кампаний';
+      if (phase === 'budgets') return 'бюджеты';
+      if (phase === 'detect') return 'детект слива';
+      return phase || '';
+    }
+    function renderStatus(s) {
+      const bar = document.getElementById('status-bar');
+      const pb = s.jobs && s.jobs.poll_budgets;
+      const counts = s.counts || {};
+      let cls = 'ok';
+      let html = '';
+      if (pb && pb.state === 'running') {
+        cls = 'running';
+        html = 'Бюджеты: опрос… ' + phaseLabel(pb.phase);
+        if (pb.chunks_total && pb.phase === 'budgets') {
+          html += ' · пачка ' + (pb.chunk || 0) + '/' + pb.chunks_total;
+          html += '<progress max="' + pb.chunks_total + '" value="' + (pb.chunk || 0) + '"></progress>';
+        }
+      } else if (pb && pb.state === 'error') {
+        cls = 'error';
+        html = 'Ошибка опроса бюджетов: ' + (pb.last_error || 'неизвестно');
+      } else {
+        const f = s.freshness && s.freshness.budgets;
+        cls = f && f.stale ? 'stale' : 'ok';
+        html = 'Бюджеты: ' + formatAge(f ? f.age_sec : null);
+        html += ' · кампаний ' + (counts.campaigns || 0);
+        html += ' · снимков ' + (counts.budget_snapshots || 0);
+        if (!s.qdrant_ok) html += ' · Qdrant недоступен';
+        if ((counts.memory_queue_pending || 0) > 0) {
+          html += ' · память в очереди ' + counts.memory_queue_pending;
+        }
+      }
+      bar.className = cls;
+      bar.innerHTML = html;
+    }
+    function showBarError(msg) {
+      const bar = document.getElementById('status-bar');
+      bar.className = 'error';
+      bar.textContent = msg;
+    }
+    async function refreshStatus() {
+      const bar = document.getElementById('status-bar');
+      try {
+        const r = await fetch('/api/status');
+        if (r.ok) {
+          renderStatus(await r.json());
+          return;
+        }
+        if (r.status === 404) {
+          const h = await fetch('/health');
+          if (h.ok) {
+            const data = await h.json();
+            bar.className = data.ok ? 'ok' : 'stale';
+            bar.textContent =
+              'Старая версия агента — перезапустите python -m ai_wb.main. ' +
+              'Qdrant: ' + (data.qdrant_ok ? 'ok' : 'нет') +
+              ', health ok: ' + data.ok;
+            return;
+          }
+        }
+        showBarError('Статус недоступен (HTTP ' + r.status + ')');
+      } catch (e) {
+        showBarError('Нет связи с агентом на :8080 — запустите python -m ai_wb.main');
+      }
+    }
+    refreshStatus();
+    setInterval(refreshStatus, 8000);
+  </script>
+</body>
+</html>

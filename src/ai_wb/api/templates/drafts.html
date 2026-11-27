@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Черновики кампаний</h1>
+{% for d in drafts %}
+<div class="card">
+  <strong>#{{ d.id }}</strong> {{ d.name }} — {{ d.status }}
+  {% if d.wb_advert_id %}<p>WB id: {{ d.wb_advert_id }}</p>{% endif %}
+  <pre>{{ d.body_json }}</pre>
+  <form method="post" action="/drafts/{{ d.id }}/reject" style="display:inline"><button type="submit">Отклонить</button></form>
+  <form method="post" action="/drafts/{{ d.id }}/create" style="display:inline"><button type="submit">Создать</button></form>
+</div>
+{% else %}
+<p>Нет черновиков.</p>
+{% endfor %}
+{% endblock %}

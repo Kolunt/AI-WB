@@ -1,0 +1,27 @@
+# embed — OpenRouter; chat routes — GigaChat (see docs/gigachat.md).
+# OPENROUTER_API_KEY still required for embeddings and circuit probe.
+routes:
+  embed:
+    provider: openrouter
+    allow_free: true
+    mode: model
+    model: nvidia/nemotron-3-embed-1b:free
+    data_collection_deny: true
+
+  review:
+    provider: gigachat
+    mode: model
+    model: GigaChat
+    data_collection_deny: false
+
+  launch:
+    provider: gigachat
+    mode: model
+    model: GigaChat-Pro
+    data_collection_deny: false
+
+  draft_copy:
+    provider: gigachat
+    mode: model
+    model: GigaChat
+    data_collection_deny: false

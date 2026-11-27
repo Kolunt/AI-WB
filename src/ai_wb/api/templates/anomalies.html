@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Аномалии</h1>
+{% for a in anomalies %}
+<div class="card">
+  <strong>#{{ a.id }}</strong> {{ a.period }} / {{ a.metric }} — кампания {{ a.advert_id }}
+  <pre>{{ a.payload_json }}</pre>
+</div>
+{% else %}
+<p>Нет открытых аномалий.</p>
+{% endfor %}
+{% endblock %}

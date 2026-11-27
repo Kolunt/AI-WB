@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Инциденты</h1>
+{% for i in incidents %}
+<div class="card">
+  <strong>#{{ i.id }}</strong> правило {{ i.rule }}, кампания {{ i.advert_id }}, статус {{ i.status }}
+  <pre>{{ i.payload_json }}</pre>
+  {% if i.explanation %}<p>{{ i.explanation }}</p>{% endif %}
+  <form method="post" action="/incidents/{{ i.id }}/dismiss" style="display:inline"><button type="submit">Закрыть</button></form>
+  <form method="post" action="/incidents/{{ i.id }}/pause" style="display:inline"><button type="submit">Пауза</button></form>
+  <form method="post" action="/incidents/{{ i.id }}/daily_limit" style="display:inline">
+    <input name="limit_rub" type="number" placeholder="лимит ₽" value="3000">
+    <button type="submit">Лимит</button>
+  </form>
+</div>
+{% else %}
+<p>Нет открытых инцидентов.</p>
+{% endfor %}
+{% endblock %}

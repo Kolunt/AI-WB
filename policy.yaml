@@ -1,0 +1,61 @@
+# Stats backfill (UI or auto on startup)
+stats_backfill_chunk_days: 31
+stats_backfill_max_days: 365
+stats_backfill_auto_on_startup: true
+stats_poll_window_days: 7
+chart_default_days: 90
+
+# Daily caps and detection thresholds
+daily_ad_budget_rub: 50000
+target_drr: 0.25
+burn_share_threshold: 0.45
+hours_to_empty_threshold: 2.0
+hourly_burst_multiplier: 2.0
+min_spend_no_orders_rub: 1500
+cpc_spike_vs_7d: 1.5
+min_stock: 5
+max_new_campaigns_per_day: 3
+min_margin_ratio: 0.15
+margin_sku_coverage_min: 0.8
+
+poll_stats_interval_minutes: 15
+poll_budgets_interval_minutes: 5
+burn_window_minutes: 15
+burn_min_spend_window_rub: 500
+burn_daily_limit_pct_window: 0.15
+stats_stale_multiplier: 1.5
+
+openrouter_daily_cap_usd: 5.0
+
+memory:
+  enabled: true
+  similar_limit: 5
+  min_score: 0.75
+
+crew:
+  launch_max_retries: 1
+  daily_anomaly_explain_limit: 5
+  bootstrap_anomaly_explain_limit: 3
+  openrouter_probe_interval_minutes: 1
+  openrouter_resume_explain_limit: 20
+  anomaly_review_lite: true
+  kickoff_timeout_sec: 120
+
+email:
+  incident_cooldown_hours: 4
+
+max:
+  enabled: true
+  notify_anomaly_explained: true
+  notify_incident_on_confirm: true
+  notify_incident_on_crew_explain: true
+  notify_incident_on_reexplain: false
+  cooldown_minutes: 30
+
+wb_write:
+  pause: false
+  daily_limit: false
+  create_campaign: false
+  set_bid: false
+  deposit: false
+  start_campaign: false

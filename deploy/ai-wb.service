@@ -1,0 +1,17 @@
+[Unit]
+Description=AI-WB Wildberries advertising agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aiwb
+WorkingDirectory=/opt/ai-wb
+EnvironmentFile=/opt/ai-wb/.env
+ExecStart=/opt/ai-wb/.venv/bin/ai-wb
+Restart=always
+RestartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
